@@ -179,35 +179,72 @@ const misMapas = [
     { id: 312, title: "Leonida - GTA VI", image: "ImgMaps/gta6_map.jpg", juego: "Grand Theft Auto VI" }
 ];
 // =========================================================================
-// 2. CONFIGURACIÓN DEL SISTEMA CON FUSIÓN AUTOMÁTICA DE NUEVOS JUEGOS
+// 2. CONFIGURACIÓN DEL SISTEMA (SINCRONIZADO CON nube.js)
 // =========================================================================
 let coleccionActiva = 'principal';
 let currentFilter = 'todos';
 let searchText = '';
 let currentPlatform = 'todas';
-let favoritosPrincipal = JSON.parse(localStorage.getItem('mis_favoritos_principal')) || [];
 
-function cargarColeccionSincronizada(storageKey, catalogoBase) {
-    const guardados = JSON.parse(localStorage.getItem(storageKey));
-    if (!guardados) return catalogoBase;
-    
-    const idsGuardados = new Set(guardados.map(g => g.id));
-    const nuevos = catalogoBase.filter(g => !idsGuardados.has(g.id));
-    
-    if (nuevos.length > 0) {
-        const fusionados = [...guardados, ...nuevos];
-        localStorage.setItem(storageKey, JSON.stringify(fusionados));
-        return fusionados;
-    }
-    return guardados;
-}
-
-let juegosPrincipal = cargarColeccionSincronizada('mi_coleccion', catalogoInicial);
-let juegosOtros = cargarColeccionSincronizada('mis_otros_juegos', catalogoOtros);
-let diasPlanificados = JSON.parse(localStorage.getItem('mis_dias_libres_juegos')) || {};
+let juegosPrincipal = [...catalogoInicial];
+let juegosOtros = [...catalogoOtros];
+let favoritosPrincipal = [];
+let diasPlanificados = {};
 let fechaCalendarioActual = new Date();
 const gamesGrid = document.getElementById('games-grid');
 const IMAGEN_POR_DEFECTO = "defecto.jpg";
+
+async function sincronizarNube() {
+    const paquete = {
+        juegosPrincipal: juegosPrincipal,
+        favoritos: favoritosPrincipal,
+        calendario: diasPlanificados
+    };
+    localStorage.setItem('cache_rapida_app', JSON.stringify(paquete));
+    await Nube.guardarDatos(paquete);
+}
+
+async function arrancarApp() {
+    // 1. Carga rápida desde la caché local mientras conecta con internet
+    const cache = JSON.parse(localStorage.getItem('cache_rapida_app'));
+    if (cache) {
+        if (cache.juegosPrincipal) juegosPrincipal = fusionarNuevosJuegos(cache.juegosPrincipal, catalogoInicial);
+        if (cache.favoritos) favoritosPrincipal = cache.favoritos;
+        if (cache.calendario) diasPlanificados = cache.calendario;
+        renderCards();
+    }
+
+    // 2. Descarga los datos reales desde Firebase
+    const datosNube = await Nube.obtenerDatos();
+    if (datosNube) {
+        if (datosNube.juegosPrincipal) {
+            juegosPrincipal = fusionarNuevosJuegos(datosNube.juegosPrincipal, catalogoInicial);
+        }
+        if (datosNube.favoritos) {
+            favoritosPrincipal = datosNube.favoritos;
+        }
+        if (datosNube.calendario) {
+            diasPlanificados = datosNube.calendario;
+        }
+        localStorage.setItem('cache_rapida_app', JSON.stringify({
+            juegosPrincipal, favoritos: favoritosPrincipal, calendario: diasPlanificados
+        }));
+
+        if (coleccionActiva === 'calendario') renderCalendar();
+        else renderCards();
+    } else {
+        // Primera vez: sube tu catálogo inicial a Firebase
+        await sincronizarNube();
+        renderCards();
+    }
+}
+
+function fusionarNuevosJuegos(guardados, base) {
+    const lista = Array.isArray(guardados) ? guardados : Object.values(guardados);
+    const ids = new Set(lista.map(g => g.id));
+    const nuevos = base.filter(g => !ids.has(g.id));
+    return [...lista, ...nuevos];
+}
 
 // =========================================================================
 // 3. RENDERIZADO FLUIDO
@@ -380,17 +417,16 @@ window.filterByPlatform = function(plataforma, elemento) {
 
 window.changeStatus = function(id, newStatus) {
     juegosPrincipal = juegosPrincipal.map(game => game.id === id ? { ...game, status: newStatus } : game);
-    localStorage.setItem('mi_coleccion', JSON.stringify(juegosPrincipal));
     renderCards();
+    sincronizarNube();
 };
-
 // =========================================================================
 // 5. SISTEMA DE CALIFICACIÓN POR ESTRELLAS
 // =========================================================================
 window.rateGame = function(id, stars) {
     juegosPrincipal = juegosPrincipal.map(g => g.id === id ? { ...g, stars: Math.trunc(stars) } : g);
-    localStorage.setItem('mi_coleccion', JSON.stringify(juegosPrincipal));
     renderCards();
+    sincronizarNube();
 };
 // =========================================================================
 // 6. SISTEMA DE FAVORITOS
@@ -398,13 +434,10 @@ window.rateGame = function(id, stars) {
 window.toggleFavorite = function(event, id) {
     event.stopPropagation();
     const index = favoritosPrincipal.indexOf(id);
-    if (index === -1) {
-        favoritosPrincipal.push(id);
-    } else {
-        favoritosPrincipal.splice(index, 1);
-    }
-    localStorage.setItem('mis_favoritos_principal', JSON.stringify(favoritosPrincipal));
+    if (index === -1) favoritosPrincipal.push(id);
+    else favoritosPrincipal.splice(index, 1);
     renderCards();
+    sincronizarNube();
 };
 
 function actualizarEstadisticas() {
@@ -496,9 +529,10 @@ window.cambiarMesCalendario = function(direccion) {
 };
 
 window.planificarJuego = function(key, val) {
-    if (val === "") delete diasPlanificados[key]; else diasPlanificados[key] = val;
-    localStorage.setItem('mis_dias_libres_juegos', JSON.stringify(diasPlanificados));
+    if (val === "") delete diasPlanificados[key];
+    else diasPlanificados[key] = val;
     renderCalendar();
+    sincronizarNube();
 };
 
 // =========================================================================
@@ -573,4 +607,4 @@ window.cerrarMapa = function() {
 };
 
 // Inicialización automática
-renderCards();
+arrancarApp();
