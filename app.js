@@ -62,7 +62,7 @@ const catalogoInicial = [
     { id: 58, title: "Astro Bot", image: "ImgGames/astro_bot.jpg", status: "noadquirido", plataforma: ["PlayStation 5"] },
     { id: 59, title: "Astro's Playroom", image: "ImgGames/astro_playroom.jpg", status: "pendiente", plataforma: ["PlayStation 5"] },
     { id: 60, title: "The Simpsons: Hit & Run", image: "ImgGames/the_Simpsons_Hit_&_Run.jpg", status: "noadquirido", plataforma: ["PlayStation 5"] },
-    { id: 60, title: "Silent Hill Townfall", image: "ImgGames/silent_hill_townfall.jpg", status: "pendiente", plataforma: ["PlayStation 5"] }
+    { id: 61, title: "Silent Hill Townfall", image: "ImgGames/silent_hill_townfall.jpg", status: "pendiente", plataforma: ["PlayStation 5"] }
 ];
 
 const catalogoOtros = [
@@ -176,18 +176,34 @@ const misMapas = [
     { id: 309, title: "Manhattan - Spider-Man 2", image: "ImgMaps/spiderman2_map.jpg", juego: "Spider-Man 2" },
     { id: 310, title: "Manhattan - Spider-Man 1 & MM", image: "ImgMaps/spiderman_map.jpg", juego: "Spider-Man Remastered" },
     { id: 311, title: "Islas Palápagos - Palworld", image: "ImgMaps/palworld_map.jpg", juego: "Palworld" },
-    { id: 311, title: "Leonida - GTA VI", image: "ImgMaps/gta6_map.jpg", juego: "Grand Theft Auto VI" }
+    { id: 312, title: "Leonida - GTA VI", image: "ImgMaps/gta6_map.jpg", juego: "Grand Theft Auto VI" }
 ];
 // =========================================================================
-// 2. CONFIGURACIÓN DEL SISTEMA
+// 2. CONFIGURACIÓN DEL SISTEMA CON FUSIÓN AUTOMÁTICA DE NUEVOS JUEGOS
 // =========================================================================
 let coleccionActiva = 'principal';
 let currentFilter = 'todos';
 let searchText = '';
 let currentPlatform = 'todas';
 let favoritosPrincipal = JSON.parse(localStorage.getItem('mis_favoritos_principal')) || [];
-let juegosPrincipal = JSON.parse(localStorage.getItem('mi_coleccion')) || catalogoInicial;
-let juegosOtros = JSON.parse(localStorage.getItem('mis_otros_juegos')) || catalogoOtros;
+
+function cargarColeccionSincronizada(storageKey, catalogoBase) {
+    const guardados = JSON.parse(localStorage.getItem(storageKey));
+    if (!guardados) return catalogoBase;
+    
+    const idsGuardados = new Set(guardados.map(g => g.id));
+    const nuevos = catalogoBase.filter(g => !idsGuardados.has(g.id));
+    
+    if (nuevos.length > 0) {
+        const fusionados = [...guardados, ...nuevos];
+        localStorage.setItem(storageKey, JSON.stringify(fusionados));
+        return fusionados;
+    }
+    return guardados;
+}
+
+let juegosPrincipal = cargarColeccionSincronizada('mi_coleccion', catalogoInicial);
+let juegosOtros = cargarColeccionSincronizada('mis_otros_juegos', catalogoOtros);
 let diasPlanificados = JSON.parse(localStorage.getItem('mis_dias_libres_juegos')) || {};
 let fechaCalendarioActual = new Date();
 const gamesGrid = document.getElementById('games-grid');
@@ -264,9 +280,8 @@ function renderCards() {
 // =========================================================================
 window.changeCollection = function(tipo, elemento) {
     coleccionActiva = tipo;
-    currentFilter = 'todos'; // Resetear filtros para evitar conflictos en "Otros Juegos"
+    currentFilter = 'todos';
     
-    // Sincronizar botones visuales de filtros de estados de PC/Móvil
     const pcButtons = document.getElementById('sub-filters');
     if (pcButtons) {
         pcButtons.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
@@ -274,7 +289,6 @@ window.changeCollection = function(tipo, elemento) {
         if (todosBtn) todosBtn.classList.add('active');
     }
     
-    // Sincronizar clases activas en los botones de navegación principales (Móvil/PC)
     document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
     if (elemento) {
         elemento.classList.add('active');
@@ -290,39 +304,37 @@ window.changeCollection = function(tipo, elemento) {
     const setupContainer = document.getElementById('setup-container');
     const mapasContainer = document.getElementById('mapas-container');
     
-    // Vaciar el texto del cuadro de búsqueda al saltar entre pestañas
     const searchInput = document.getElementById('game-search');
     if (searchInput) searchInput.value = '';
     searchText = '';
 
-    // Esconder todas las rejillas principales de la app antes de encender la seleccionada
-    [gamesGridObj, calendarContainer, setupContainer, mapasContainer].forEach(el => { if(el) el.style.display = 'none'; });
+    [gamesGridObj, calendarContainer, setupContainer, mapasContainer].forEach(el => {
+        if (el) el.style.display = 'none';
+    });
     
     if (tipo === 'principal' || tipo === 'otros') {
-        games = tipo === 'principal' ? juegosPrincipal : juegosOtros;
-        if(gamesGridObj) gamesGridObj.style.display = 'grid';
+        if (gamesGridObj) gamesGridObj.style.display = 'grid';
         
         if (tipo === 'principal') {
-            if(topFilters) {
+            if (topFilters) {
                 topFilters.style.display = 'block';
-                topFilters.classList.remove('ocultar-filtros'); // 🟢 Muestra el menú limpio en Mi Colección
+                topFilters.classList.remove('ocultar-filtros');
             }
-            if(statsPanel) statsPanel.style.display = 'flex';
+            if (statsPanel) statsPanel.style.display = 'flex';
         } else {
-            if(topFilters) {
+            if (topFilters) {
                 topFilters.style.display = 'block';
-                topFilters.classList.add('ocultar-filtros');    // 🟢 Oculta los botones en Otros Juegos
+                topFilters.classList.add('ocultar-filtros');
             }
-            if(statsPanel) statsPanel.style.display = 'none';
+            if (statsPanel) statsPanel.style.display = 'none';
         }
-        
         renderCards();
     } else {
-        if(topFilters) topFilters.style.display = 'none';
-        if(statsPanel) statsPanel.style.display = 'none';
-        if(tipo === 'calendario') { if(calendarContainer) calendarContainer.style.display = 'block'; renderCalendar(); }
-        if(tipo === 'setup') { if(setupContainer) setupContainer.style.display = 'block'; renderSetup(); }
-        if(tipo === 'mapas') { if(mapasContainer) mapasContainer.style.display = 'block'; renderMapas(); }
+        if (topFilters) topFilters.style.display = 'none';
+        if (statsPanel) statsPanel.style.display = 'none';
+        if (tipo === 'calendario' && calendarContainer) { calendarContainer.style.display = 'block'; renderCalendar(); }
+        if (tipo === 'setup' && setupContainer) { setupContainer.style.display = 'block'; renderSetup(); }
+        if (tipo === 'mapas' && mapasContainer) { mapasContainer.style.display = 'block'; renderMapas(); }
     }
 };
 
@@ -367,28 +379,8 @@ window.filterByPlatform = function(plataforma, elemento) {
 };
 
 window.changeStatus = function(id, newStatus) {
-    // 1. Actualiza el estado del juego en la lista en memoria
     juegosPrincipal = juegosPrincipal.map(game => game.id === id ? { ...game, status: newStatus } : game);
-    
-    // 2. Guarda el cambio de forma permanente en el almacenamiento local
     localStorage.setItem('mi_coleccion', JSON.stringify(juegosPrincipal));
-    
-    // 3. 🟢 SOLUCIÓN: Cambia el filtro activo a 'todos' para que el juego no desaparezca de la pantalla al mutar su estado
-    currentFilter = 'todos';
-    
-    // 4. Sincroniza visualmente los botones de filtrado de la interfaz de PC
-    const pcButtons = document.getElementById('sub-filters');
-    if (pcButtons) {
-        pcButtons.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
-        const todosBtn = Array.from(pcButtons.querySelectorAll('.filter-btn')).find(btn => btn.textContent.includes('Todos'));
-        if (todosBtn) todosBtn.classList.add('active');
-    }
-    
-    // 5. Sincroniza el selector desplegable de la interfaz móvil
-    const mobileSub = document.getElementById('mobile-sub-filters');
-    if (mobileSub) mobileSub.value = 'todos';
-    
-    // 6. Vuelve a pintar la rejilla con los datos actualizados
     renderCards();
 };
 
