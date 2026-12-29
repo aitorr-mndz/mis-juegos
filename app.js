@@ -221,7 +221,9 @@ async function arrancarApp() {
             juegosPrincipal = fusionarNuevosJuegos(datosNube.juegosPrincipal, catalogoInicial);
         }
         if (datosNube.favoritos) {
-            favoritosPrincipal = datosNube.favoritos;
+            favoritosPrincipal = Array.isArray(datosNube.favoritos) 
+                ? datosNube.favoritos 
+                : Object.values(datosNube.favoritos);
         }
         if (datosNube.calendario) {
             diasPlanificados = datosNube.calendario;
