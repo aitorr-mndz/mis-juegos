@@ -741,8 +741,57 @@ body {
     .nav-icon { font-size: 20px !important; display: block !important; }
     .nav-text { display: block !important; }
     
-    .calendar-days-grid { gap: 4px; }
-    .calendar-day { min-height: 65px; font-size: 11px; }
+        /* =====================================================================
+       CALENDARIO OPTIMIZADO PARA MÓVIL (VISTA AGENDA VERTICAL)
+       ===================================================================== */
+    #calendar-container {
+        padding: 5px 8px !important;
+    }
+
+    /* Oculta la cabecera de L M X J V S D en móvil porque irá cada día en fila */
+    .calendar-weekdays {
+        display: none !important;
+    }
+
+    /* Cambia las 7 columnas estrechas por una columna cómoda a pantalla completa */
+    .calendar-days-grid {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 10px !important;
+    }
+
+    /* Oculta los huecos vacíos del principio del mes para no dejar espacios muertos */
+    .calendar-day.empty-day {
+        display: none !important;
+    }
+
+    /* Cada día se convierte en una tarjeta horizontal fácil de leer y pulsar */
+    .calendar-day {
+        min-height: auto !important;
+        padding: 12px 14px !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 12px !important;
+        font-size: 14px !important;
+    }
+
+    /* El número del día destaca a la izquierda */
+    .calendar-day span:first-child {
+        font-size: 16px !important;
+        font-weight: 800 !important;
+        color: var(--neon-green) !important;
+        min-width: 28px !important;
+        margin: 0 !important;
+    }
+
+    /* El desplegable ocupa el espacio derecho y es cómodo para el pulgar */
+    .calendar-select-game {
+        max-width: 55% !important;
+        margin-top: 0 !important;
+        padding: 8px 26px 8px 10px !important;
+        font-size: 13px !important;
+    }
 }
 
 /* =========================================================================
