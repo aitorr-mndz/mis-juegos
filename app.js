@@ -233,10 +233,18 @@ async function arrancarApp() {
         if (coleccionActiva === 'calendario') renderCalendar();
         else renderCards();
     } else {
-        // Primera vez: sube tu catálogo inicial a Firebase
-        await sincronizarNube();
-        renderCards();
-    }
+     // Primera vez: rescata datos antiguos de localStorage si existían antes de subir a Firebase
+     const viejosJuegos = JSON.parse(localStorage.getItem('mi_coleccion'));
+     const viejosFavs = JSON.parse(localStorage.getItem('mis_favoritos_principal'));
+     const viejoCal = JSON.parse(localStorage.getItem('mis_dias_libres_juegos'));
+
+     if (viejosJuegos) juegosPrincipal = fusionarNuevosJuegos(viejosJuegos, catalogoInicial);
+     if (viejosFavs) favoritosPrincipal = viejosFavs;
+     if (viejoCal) diasPlanificados = viejoCal;
+
+     await sincronizarNube();
+     renderCards();
+ }
 }
 
 function fusionarNuevosJuegos(guardados, base) {
