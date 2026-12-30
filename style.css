@@ -873,3 +873,164 @@ body {
 .top-filters-container.ocultar-filtros .pc-status-filters {
     display: none !important;
 }
+
+/* =========================================================================
+   8. RESUMEN ANUAL (ESTILO PLAYSTATION WRAP-UP / SPOTIFY WRAPPED)
+   ========================================================================= */
+#resumen-container {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto 40px auto;
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.wrapup-header {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+}
+
+.wrapup-year-select {
+    background: #1c1c1e;
+    color: var(--neon-green);
+    border: 1px solid var(--neon-green);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+    outline: none;
+}
+
+.wrapup-card {
+    background: radial-gradient(circle at top right, rgba(0, 255, 153, 0.14), transparent 55%),
+                radial-gradient(circle at bottom left, rgba(0, 204, 255, 0.12), transparent 55%),
+                linear-gradient(145deg, #16161a, #0d0d0f);
+    border: 1px solid rgba(0, 255, 153, 0.35);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.7), 0 0 25px rgba(0, 255, 153, 0.1);
+    position: relative;
+    overflow: hidden;
+}
+
+.wrapup-badge {
+    display: inline-block;
+    background: rgba(0, 255, 153, 0.15);
+    color: var(--neon-green);
+    border: 1px solid rgba(0, 255, 153, 0.4);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+}
+
+.wrapup-title {
+    font-size: 32px;
+    font-weight: 900;
+    margin: 5px 0 25px 0;
+    background: linear-gradient(90deg, #ffffff, #00ff99);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.wrapup-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.wrapup-stat-box {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+    backdrop-filter: blur(6px);
+}
+
+.wrapup-big-num {
+    font-size: 42px;
+    font-weight: 900;
+    color: var(--neon-green);
+    display: block;
+    line-height: 1.1;
+    text-shadow: 0 0 15px rgba(0, 255, 153, 0.3);
+}
+
+.wrapup-label {
+    font-size: 12px;
+    color: #999;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 8px;
+    display: block;
+    font-weight: 600;
+}
+
+.wrapup-goty-section {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 204, 0, 0.35);
+    border-radius: 16px;
+    padding: 18px;
+    margin-top: 15px;
+}
+
+.wrapup-goty-img {
+    width: 90px;
+    height: 120px;
+    object-fit: cover;
+    border-radius: 10px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+    flex-shrink: 0;
+}
+
+.wrapup-goty-info h4 {
+    margin: 0 0 6px 0;
+    color: #ffcc00;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.wrapup-goty-info h3 {
+    margin: 0 0 8px 0;
+    font-size: 20px;
+    color: #fff;
+}
+
+.wrapup-games-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.wrapup-pill {
+    background: #1f1f23;
+    border: 1px solid #323238;
+    color: #ddd;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+@media (max-width: 768px) {
+    .wrapup-card { padding: 20px 15px; }
+    .wrapup-title { font-size: 24px; }
+    .wrapup-goty-section { flex-direction: column; text-align: center; }
+}
