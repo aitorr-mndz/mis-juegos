@@ -626,21 +626,67 @@ function renderMapas() {
 }
 
 // =========================================================================
-// 8. RESUMEN ANUAL (ESTILO WRAP-UP / WRAPPED)
+// 8. RESUMEN ANUAL (SINCRONIZADO CON EL CALENDARIO POR AÑOS)
 // =========================================================================
 window.renderResumen = function(anioSeleccionado) {
     const container = document.getElementById('resumen-container');
     if (!container) return;
 
     const anioActual = new Date().getFullYear();
-    const anio = anioSeleccionado ? parseInt(anioSeleccionado) : anioActual;
 
-    const completadosAnio = juegosPrincipal.filter(g =>
-        g.status === 'completado' && (g.anioCompletado || 2026) === anio
-    );
+    // 1. Extraer todos los años reales que existen en el calendario y en juegos completados
+    const aniosSet = new Set([anioActual]);
+    Object.keys(diasPlanificados).forEach(fechaKey => {
+        const anioCal = parseInt(fechaKey.split('-')[0]);
+        if (!isNaN(anioCal)) aniosSet.add(anioCal);
+    });
+    juegosPrincipal.forEach(g => {
+        if (g.anioCompletado) aniosSet.add(g.anioCompletado);
+    });
 
+    const aniosDisponibles = [...aniosSet].sort((a, b) => b - a);
+    const anio = anioSeleccionado ? parseInt(anioSeleccionado) : aniosDisponibles[0];
+
+    // 2. Analizar los días del calendario correspondientes al año elegido
+    const entradasAnio = Object.entries(diasPlanificados).filter(([k]) => k.startsWith(`${anio}-`));
+    const diasAnio = entradasAnio.length;
+
+    // Contar cuántos días jugaste a cada título en ese año y detectar el último año de cada juego
+    const diasPorJuegoAnio = {};
+    entradasAnio.forEach(([, titulo]) => {
+        if (titulo) {
+            diasPorJuegoAnio[titulo] = (diasPorJuegoAnio[titulo] || 0) + 1;
+        }
+    });
+
+    const ultimoAnioEnCalendario = {};
+    Object.entries(diasPlanificados).forEach(([k, titulo]) => {
+        const y = parseInt(k.split('-')[0]);
+        if (!isNaN(y) && titulo) {
+            if (!ultimoAnioEnCalendario[titulo] || y > ultimoAnioEnCalendario[titulo]) {
+                ultimoAnioEnCalendario[titulo] = y;
+            }
+        }
+    });
+
+    // 3. Filtrar juegos jugados y juegos completados en ese año
+    const titulosJugadosAnio = Object.keys(diasPorJuegoAnio);
+    const juegosJugadosObjs = juegosPrincipal.filter(g => titulosJugadosAnio.includes(g.title));
+
+    const completadosAnio = juegosPrincipal.filter(g => {
+        if (g.status !== 'completado') return false;
+        const anioReal = ultimoAnioEnCalendario[g.title] || g.anioCompletado || 2026;
+        return anioReal === anio;
+    });
+
+    // Combinar jugados y completados de ese año para estadísticas globales de temporada
+    const mapaTemporada = new Map();
+    [...juegosJugadosObjs, ...completadosAnio].forEach(g => mapaTemporada.set(g.id, g));
+    const juegosTemporada = [...mapaTemporada.values()];
+
+    // 4. Calcular plataforma más usada en ese año
     const conteoPlat = {};
-    completadosAnio.forEach(g => {
+    juegosTemporada.forEach(g => {
         if (g.plataforma) {
             g.plataforma.forEach(p => conteoPlat[p] = (conteoPlat[p] || 0) + 1);
         }
@@ -651,21 +697,20 @@ window.renderResumen = function(anioSeleccionado) {
         if (count > platMax) { platMax = count; platTop = plat; }
     }
 
-    const ordenadosNota = [...completadosAnio].sort((a, b) => {
-        const scoreA = (a.stars || 0) + (favoritosPrincipal.includes(a.id) ? 0.5 : 0);
-        const scoreB = (b.stars || 0) + (favoritosPrincipal.includes(b.id) ? 0.5 : 0);
+    // 5. Calcular GOTY del año (estrellas + favorito + días jugados)
+    const ordenadosNota = [...juegosTemporada].sort((a, b) => {
+        const scoreA = (a.stars || 0) * 10 + (favoritosPrincipal.includes(a.id) ? 5 : 0) + (diasPorJuegoAnio[a.title] || 0);
+        const scoreB = (b.stars || 0) * 10 + (favoritosPrincipal.includes(b.id) ? 5 : 0) + (diasPorJuegoAnio[b.title] || 0);
         return scoreB - scoreA;
     });
     const goty = ordenadosNota[0] || null;
 
-    const diasAnio = Object.keys(diasPlanificados).filter(k => k.startsWith(`${anio}-`)).length;
-
+    // 6. Perfil dinámico de temporada
     let perfil = "🎮 Jugador Casual";
-    if (completadosAnio.length >= 20) perfil = "👑 Leyenda del Mando";
-    else if (completadosAnio.length >= 10) perfil = "🔥 Devorador de Historias";
-    else if (completadosAnio.length >= 5) perfil = "🏆 Cazador de Trofeos";
+    if (completadosAnio.length >= 15 || diasAnio >= 100) perfil = "👑 Leyenda del Mando";
+    else if (completadosAnio.length >= 8 || diasAnio >= 50) perfil = "🔥 Devorador de Historias";
+    else if (completadosAnio.length >= 3 || diasAnio >= 15) perfil = "🏆 Cazador de Trofeos";
 
-    const aniosDisponibles = [...new Set([2026, anioActual, ...juegosPrincipal.map(g => g.anioCompletado).filter(Boolean)])].sort((a, b) => b - a);
     const opcionesAnio = aniosDisponibles.map(a => `<option value="${a}" ${a === anio ? 'selected' : ''}>Año ${a}</option>`).join('');
 
     container.innerHTML = `
@@ -683,15 +728,15 @@ window.renderResumen = function(anioSeleccionado) {
             <div class="wrapup-grid">
                 <div class="wrapup-stat-box">
                     <span class="wrapup-big-num">${completadosAnio.length}</span>
-                    <span class="wrapup-label">🏆 Juegos Completados</span>
+                    <span class="wrapup-label">🏆 Completados en ${anio}</span>
                 </div>
                 <div class="wrapup-stat-box">
-                    <span class="wrapup-big-num" style="font-size: 26px; padding: 8px 0; color: #00ffcc;">${platTop}</span>
-                    <span class="wrapup-label">🕹️ Plataforma Principal (${platMax})</span>
+                    <span class="wrapup-big-num" style="color: #00ffcc;">${diasAnio}</span>
+                    <span class="wrapup-label">📅 Días Jugados (${titulosJugadosAnio.length} juegos)</span>
                 </div>
                 <div class="wrapup-stat-box">
-                    <span class="wrapup-big-num" style="color: #ffcc00;">${diasAnio}</span>
-                    <span class="wrapup-label">📅 Días Planificados</span>
+                    <span class="wrapup-big-num" style="font-size: 24px; padding: 10px 0; color: #ffcc00;">${platTop}</span>
+                    <span class="wrapup-label">🕹️ Plataforma Top (${platMax})</span>
                 </div>
             </div>
 
@@ -699,19 +744,24 @@ window.renderResumen = function(anioSeleccionado) {
             <div class="wrapup-goty-section">
                 <img src="${goty.image}" class="wrapup-goty-img" onerror="this.src='${IMAGEN_POR_DEFECTO}'">
                 <div class="wrapup-goty-info">
-                    <h4>⭐ Tu Juego del Año (GOTY ${anio})</h4>
+                    <h4>⭐ Juego Destacado de ${anio}</h4>
                     <h3>${goty.title}</h3>
-                    <div style="color:#ffcc00; font-size:16px;">
-                        ${'★'.repeat(goty.stars || 0)}${'☆'.repeat(5 - (goty.stars || 0))}
+                    <div style="color:#ffcc00; font-size:15px;">
+                        ${goty.stars ? '★'.repeat(goty.stars) + '☆'.repeat(5 - goty.stars) : 'Sin puntuación'}
+                        ${diasPorJuegoAnio[goty.title] ? ` <span style="color:#00ff99; margin-left:8px;">📅 ${diasPorJuegoAnio[goty.title]} días</span>` : ''}
                         ${favoritosPrincipal.includes(goty.id) ? ' <span style="color:#ff3366; margin-left:8px;">❤ Favorito</span>' : ''}
                     </div>
                 </div>
             </div>
-            ` : `<p style="text-align:center; color:#777; margin:20px 0;">Aún no tienes juegos completados registrados en ${anio}.</p>`}
+            ` : `<p style="text-align:center; color:#777; margin:20px 0;">No hay actividad registrada en ${anio}.</p>`}
 
-            ${completadosAnio.length > 0 ? `
+            ${juegosTemporada.length > 0 ? `
             <div class="wrapup-games-list">
-                ${completadosAnio.map(g => `<span class="wrapup-pill">✅ ${g.title}</span>`).join('')}
+                ${juegosTemporada.map(g => {
+                    const dias = diasPorJuegoAnio[g.title];
+                    const esCompletado = completadosAnio.some(c => c.id === g.id);
+                    return `<span class="wrapup-pill">${esCompletado ? '🏆' : '🕹️'} ${g.title}${dias ? ` (${dias}d)` : ''}</span>`;
+                }).join('')}
             </div>
             ` : ''}
         </div>
