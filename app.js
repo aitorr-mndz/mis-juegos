@@ -756,14 +756,21 @@ window.renderResumen = function(anioSeleccionado) {
             ` : `<p style="text-align:center; color:#777; margin:20px 0;">No hay actividad registrada en ${anio}.</p>`}
 
             ${juegosTemporada.length > 0 ? `
-            <div class="wrapup-games-list">
+            <h4 style="color:#aaa; font-size:12px; text-transform:uppercase; letter-spacing:1px; margin: 22px 0 12px 0;">🎮 Juegos de la temporada ${anio}</h4>
+            <div class="wrapup-covers-grid">
                 ${juegosTemporada.map(g => {
                     const dias = diasPorJuegoAnio[g.title];
                     const esCompletado = completadosAnio.some(c => c.id === g.id);
-                    return `<span class="wrapup-pill">${esCompletado ? '🏆' : '🕹️'} ${g.title}${dias ? ` (${dias}d)` : ''}</span>`;
+                    return `
+                        <div class="wrapup-cover-item" title="${g.title}">
+                            <img src="${g.image}" alt="${g.title}" onerror="this.src='${IMAGEN_POR_DEFECTO}'">
+                            <span class="wrapup-cover-badge">${esCompletado ? '🏆' : '🕹️'}${dias ? ` ${dias}d` : ''}</span>
+                        </div>
+                    `;
                 }).join('')}
             </div>
             ` : ''}
+
         </div>
     `;
 };
