@@ -502,13 +502,28 @@ function renderCalendar() {
     const m = window.fechaCalendarioActual.getMonth();
     const months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
     
-    // 🟢 RESTAURADO: Comillas invertidas para el HTML del mes del calendario
-    title.innerHTML = `<div style="display: flex; align-items: center; justify-content: center; gap: 20px; margin: 20px 0; width: 100%;"> <button onclick="cambiarMesCalendario(-1)" style="background: #1c1c1e; border: 1px solid #2d2d30; color: #00ff99; font-size: 18px; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: bold;">◀</button> <span style="font-weight: bold; font-size: 22px; min-width: 220px; display: inline-block; text-align: center; color: #fff;">📅 ${months[m]} ${y}</span> <button onclick="cambiarMesCalendario(1)" style="background: #1c1c1e; border: 1px solid #2d2d30; color: #00ff99; font-size: 18px; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: bold;">▶</button> </div>`;
+    title.innerHTML = `<div style="display: flex; align-items: center; justify-content: center; gap: 20px; margin: 20px 0; width: 100%;">
+        <button onclick="cambiarMesCalendario(-1)" style="background: #1c1c1e; border: 1px solid #2d2d30; color: #00ff99; font-size: 18px; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: bold;">◀</button>
+        <span style="font-weight: bold; font-size: 22px; min-width: 220px; display: inline-block; text-align: center; color: #fff;">📅 ${months[m]} ${y}</span>
+        <button onclick="cambiarMesCalendario(1)" style="background: #1c1c1e; border: 1px solid #2d2d30; color: #00ff99; font-size: 18px; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: bold;">▶</button>
+    </div>`;
     
     let startDay = new Date(y, m, 1).getDay();
     let margin = startDay === 0 ? 6 : startDay - 1;
-       const nombresDias = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+    for (let i = 0; i < margin; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'calendar-day empty-day';
+        grid.appendChild(cell);
+    }
+    
+    const days = new Date(y, m + 1, 0).getDate();
+    let opts = `<option value="">Ocupado 🛑</option>`;
+    [...juegosPrincipal].sort((a,b) => a.title.localeCompare(b.title)).forEach(g => {
+        opts += `<option value="${g.title}">${g.title}</option>`;
+    });
 
+    const nombresDias = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+    
     for (let d = 1; d <= days; d++) {
         const cell = document.createElement('div');
         const key = `${y}-${m}-${d}`;
@@ -527,26 +542,6 @@ function renderCalendar() {
                 ${opts.replace(`value="${gameSet}"`, `value="${gameSet}" selected`)}
             </select>
         `;
-        grid.appendChild(cell);
-    }
-
-    }
-    
-    const days = new Date(y, m + 1, 0).getDate();
-    // 🟢 RESTAURADO: Comillas invertidas para la opción por defecto en el menú desplegable del calendario
-    let opts = `<option value="">Ocupado 🛑</option>`;
-    [...juegosPrincipal].sort((a,b)=>a.title.localeCompare(b.title)).forEach(g => {
-        opts += `<option value="${g.title}">${g.title}</option>`;
-    });
-    
-    for (let d = 1; d <= days; d++) {
-        const cell = document.createElement('div');
-        const key = `${y}-${m}-${d}`;
-        const gameSet = diasPlanificados[key] || "";
-        cell.className = gameSet !== "" ? 'calendar-day free-to-play' : 'calendar-day';
-        
-        // 🟢 RESTAURADO: Estructura interna de los días del calendario con condicionales para inyectar iconos
-        cell.innerHTML = `<span>${d}</span> ${gameSet !== "" ? `🕹️ ${gameSet}` : ''} <select class="calendar-select-game" onchange="planificarJuego('${key}', this.value)"> ${opts.replace(`value="${gameSet}"`, `value="${gameSet}" selected`)} </select>`;
         grid.appendChild(cell);
     }
 }
