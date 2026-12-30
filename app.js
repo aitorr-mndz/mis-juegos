@@ -347,6 +347,7 @@ window.changeCollection = function(tipo, elemento) {
     const gamesGridObj = document.getElementById('games-grid');
     const setupContainer = document.getElementById('setup-container');
     const mapasContainer = document.getElementById('mapas-container');
+    const filtrosBotones = document.getElementById('sub-filters') || document.querySelector('.pc-status-filters');
     
     const searchInput = document.getElementById('game-search');
     if (searchInput) searchInput.value = '';
@@ -356,25 +357,22 @@ window.changeCollection = function(tipo, elemento) {
         if (el) el.style.display = 'none';
     });
     
-    if (tipo === 'principal') {
+    if (tipo === 'principal' || tipo === 'otros') {
+        if (gamesGridObj) gamesGridObj.style.display = 'grid';
+        
+        if (tipo === 'principal') {
             if (topFilters) {
                 topFilters.style.display = 'block';
                 topFilters.classList.remove('ocultar-filtros');
             }
-            // Muestra los botones de filtro
-            const filtrosBotones = document.getElementById('sub-filters') || document.querySelector('.pc-status-filters');
             if (filtrosBotones) filtrosBotones.style.setProperty('display', '', 'important');
-            
             if (statsPanel) statsPanel.style.display = 'flex';
         } else {
             if (topFilters) {
                 topFilters.style.display = 'block';
                 topFilters.classList.add('ocultar-filtros');
             }
-            // Fuerza el ocultado en PC y móvil en Otros Juegos
-            const filtrosBotones = document.getElementById('sub-filters') || document.querySelector('.pc-status-filters');
             if (filtrosBotones) filtrosBotones.style.setProperty('display', 'none', 'important');
-            
             if (statsPanel) statsPanel.style.display = 'none';
         }
         renderCards();
@@ -386,7 +384,6 @@ window.changeCollection = function(tipo, elemento) {
         if (tipo === 'mapas' && mapasContainer) { mapasContainer.style.display = 'block'; renderMapas(); }
     }
 };
-
 // 🟢 FUNCIÓN CONECTADA AL ONINPUT DEL HTML: Ejecuta la búsqueda instantánea por palabras
 window.handleSearch = function(text) {
     searchText = text;
