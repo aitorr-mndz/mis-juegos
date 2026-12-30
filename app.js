@@ -333,6 +333,9 @@ function renderCards() {
 // =========================================================================
 // 2. NAVEGACIÓN Y MENÚS PRINCIPALES (CORREGIDO PARA OCULTAR FILTROS)
 // =========================================================================
+// =========================================================================
+// 2. NAVEGACIÓN Y MENÚS PRINCIPALES (UNIFICADO CON RESUMEN ANUAL)
+// =========================================================================
 window.changeCollection = function(tipo, elemento) {
     coleccionActiva = tipo;
     currentFilter = 'todos';
@@ -358,16 +361,19 @@ window.changeCollection = function(tipo, elemento) {
     const gamesGridObj = document.getElementById('games-grid');
     const setupContainer = document.getElementById('setup-container');
     const mapasContainer = document.getElementById('mapas-container');
+    const resumenContainer = document.getElementById('resumen-container');
     const filtrosBotones = document.getElementById('sub-filters') || document.querySelector('.pc-status-filters');
     
     const searchInput = document.getElementById('game-search');
     if (searchInput) searchInput.value = '';
     searchText = '';
 
-    [gamesGridObj, calendarContainer, setupContainer, mapasContainer].forEach(el => {
+    // 1. Oculta todas las vistas una sola vez al principio
+    [gamesGridObj, calendarContainer, setupContainer, mapasContainer, resumenContainer].forEach(el => {
         if (el) el.style.display = 'none';
     });
     
+    // 2. Enciende únicamente la pestaña seleccionada
     if (tipo === 'principal' || tipo === 'otros') {
         if (gamesGridObj) gamesGridObj.style.display = 'grid';
         
@@ -393,13 +399,9 @@ window.changeCollection = function(tipo, elemento) {
         if (tipo === 'calendario' && calendarContainer) { calendarContainer.style.display = 'block'; renderCalendar(); }
         if (tipo === 'setup' && setupContainer) { setupContainer.style.display = 'block'; renderSetup(); }
         if (tipo === 'mapas' && mapasContainer) { mapasContainer.style.display = 'block'; renderMapas(); }
+        if (tipo === 'resumen' && resumenContainer) { resumenContainer.style.display = 'block'; renderResumen(); }
     }
-
-    const resumenContainer = document.getElementById('resumen-container');
-// Añádelo al array que oculta todo al cambiar de pestaña:
-[gamesGridObj, calendarContainer, setupContainer, mapasContainer, resumenContainer].forEach(el => {
-    if (el) el.style.display = 'none';
-});
+};
 
 // Y dentro del bloque final else { ... }:
 if (tipo === 'resumen' && resumenContainer) { resumenContainer.style.display = 'block'; renderResumen(); }
