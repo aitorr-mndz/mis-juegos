@@ -204,49 +204,60 @@ async function sincronizarNube() {
     await Nube.guardarDatos(paquete);
 }
 
+async function sincronizarNube() {
+    const paquete = {
+        juegosPrincipal: juegosPrincipal,
+        favoritos: favoritosPrincipal,
+        calendario: diasPlanificados
+    };
+    localStorage.setItem('cache_rapida_app', JSON.stringify(paquete));
+    if (typeof Nube !== 'undefined') {
+        await Nube.guardarDatos(paquete);
+    }
+}
+
 async function arrancarApp() {
-    // 1. Carga rápida desde la caché local mientras conecta con internet
     const cache = JSON.parse(localStorage.getItem('cache_rapida_app'));
     if (cache) {
         if (cache.juegosPrincipal) juegosPrincipal = fusionarNuevosJuegos(cache.juegosPrincipal, catalogoInicial);
-        if (cache.favoritos) favoritosPrincipal = cache.favoritos;
+        if (cache.favoritos) favoritosPrincipal = Array.isArray(cache.favoritos) ? cache.favoritos : Object.values(cache.favoritos);
         if (cache.calendario) diasPlanificados = cache.calendario;
-        renderCards();
     }
+    renderCards();
 
-    // 2. Descarga los datos reales desde Firebase
-    const datosNube = await Nube.obtenerDatos();
-    if (datosNube) {
-        if (datosNube.juegosPrincipal) {
-            juegosPrincipal = fusionarNuevosJuegos(datosNube.juegosPrincipal, catalogoInicial);
+    if (typeof Nube !== 'undefined') {
+        const datosNube = await Nube.obtenerDatos();
+        if (datosNube) {
+            if (datosNube.juegosPrincipal) {
+                juegosPrincipal = fusionarNuevosJuegos(datosNube.juegosPrincipal, catalogoInicial);
+            }
+            if (datosNube.favoritos) {
+                favoritosPrincipal = Array.isArray(datosNube.favoritos) 
+                    ? datosNube.favoritos 
+                    : Object.values(datosNube.favoritos);
+            }
+            if (datosNube.calendario) {
+                diasPlanificados = datosNube.calendario;
+            }
+            localStorage.setItem('cache_rapida_app', JSON.stringify({
+                juegosPrincipal, favoritos: favoritosPrincipal, calendario: diasPlanificados
+            }));
+
+            if (coleccionActiva === 'calendario') renderCalendar();
+            else renderCards();
+        } else {
+            const viejosJuegos = JSON.parse(localStorage.getItem('mi_coleccion'));
+            const viejosFavs = JSON.parse(localStorage.getItem('mis_favoritos_principal'));
+            const viejoCal = JSON.parse(localStorage.getItem('mis_dias_libres_juegos'));
+
+            if (viejosJuegos) juegosPrincipal = fusionarNuevosJuegos(viejosJuegos, catalogoInicial);
+            if (viejosFavs) favoritosPrincipal = viejosFavs;
+            if (viejoCal) diasPlanificados = viejoCal;
+
+            await sincronizarNube();
+            renderCards();
         }
-        if (datosNube.favoritos) {
-            favoritosPrincipal = Array.isArray(datosNube.favoritos) 
-                ? datosNube.favoritos 
-                : Object.values(datosNube.favoritos);
-        }
-        if (datosNube.calendario) {
-            diasPlanificados = datosNube.calendario;
-        }
-        localStorage.setItem('cache_rapida_app', JSON.stringify({
-            juegosPrincipal, favoritos: favoritosPrincipal, calendario: diasPlanificados
-        }));
-
-        if (coleccionActiva === 'calendario') renderCalendar();
-        else renderCards();
-    } else {
-     // Primera vez: rescata datos antiguos de localStorage si existían antes de subir a Firebase
-     const viejosJuegos = JSON.parse(localStorage.getItem('mi_coleccion'));
-     const viejosFavs = JSON.parse(localStorage.getItem('mis_favoritos_principal'));
-     const viejoCal = JSON.parse(localStorage.getItem('mis_dias_libres_juegos'));
-
-     if (viejosJuegos) juegosPrincipal = fusionarNuevosJuegos(viejosJuegos, catalogoInicial);
-     if (viejosFavs) favoritosPrincipal = viejosFavs;
-     if (viejoCal) diasPlanificados = viejoCal;
-
-     await sincronizarNube();
-     renderCards();
- }
+    }
 }
 
 function fusionarNuevosJuegos(guardados, base) {
