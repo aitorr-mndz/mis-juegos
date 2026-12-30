@@ -394,6 +394,16 @@ window.changeCollection = function(tipo, elemento) {
         if (tipo === 'setup' && setupContainer) { setupContainer.style.display = 'block'; renderSetup(); }
         if (tipo === 'mapas' && mapasContainer) { mapasContainer.style.display = 'block'; renderMapas(); }
     }
+
+    const resumenContainer = document.getElementById('resumen-container');
+// Añádelo al array que oculta todo al cambiar de pestaña:
+[gamesGridObj, calendarContainer, setupContainer, mapasContainer, resumenContainer].forEach(el => {
+    if (el) el.style.display = 'none';
+});
+
+// Y dentro del bloque final else { ... }:
+if (tipo === 'resumen' && resumenContainer) { resumenContainer.style.display = 'block'; renderResumen(); }
+
 };
 // 🟢 FUNCIÓN CONECTADA AL ONINPUT DEL HTML: Ejecuta la búsqueda instantánea por palabras
 window.handleSearch = function(text) {
@@ -436,10 +446,21 @@ window.filterByPlatform = function(plataforma, elemento) {
 };
 
 window.changeStatus = function(id, newStatus) {
-    juegosPrincipal = juegosPrincipal.map(game => game.id === id ? { ...game, status: newStatus } : game);
+    const anioActual = new Date().getFullYear();
+    juegosPrincipal = juegosPrincipal.map(game => {
+        if (game.id === id) {
+            return {
+                ...game,
+                status: newStatus,
+                anioCompletado: newStatus === 'completado' ? (game.anioCompletado || anioActual) : null
+            };
+        }
+        return game;
+    });
     renderCards();
     sincronizarNube();
 };
+
 // =========================================================================
 // 5. SISTEMA DE CALIFICACIÓN POR ESTRELLAS
 // =========================================================================
@@ -638,6 +659,105 @@ function abrirMapa(img) {
 window.cerrarMapa = function() {
     const m = document.getElementById('mapa-modal');
     if(m) m.style.display = 'none';
+};
+
+// =========================================================================
+// 9. RESUMEN ANUAL (ESTILO WRAP-UP / WRAPPED)
+// =========================================================================
+window.renderResumen = function(anioSeleccionado) {
+    const container = document.getElementById('resumen-container');
+    if (!container) return;
+
+    const anioActual = new Date().getFullYear();
+    const anio = anioSeleccionado ? parseInt(anioSeleccionado) : anioActual;
+
+    // Filtrar juegos completados en el año elegido (los antiguos sin fecha se asignan a 2026)
+    const completadosAnio = juegosPrincipal.filter(g => 
+        g.status === 'completado' && (g.anioCompletado || 2026) === anio
+    );
+
+    // Calcular plataforma más jugada
+    const conteoPlat = {};
+    completadosAnio.forEach(g => {
+        if (g.plataforma) {
+            g.plataforma.forEach(p => conteoPlat[p] = (conteoPlat[p] || 0) + 1);
+        }
+    });
+    let platTop = "Sin datos";
+    let platMax = 0;
+    for (const [plat, count] of Object.entries(conteoPlat)) {
+        if (count > platMax) { platMax = count; platTop = plat; }
+    }
+
+    // Calcular GOTY del año (mayor puntuación + favorito)
+    const ordenadosNota = [...completadosAnio].sort((a, b) => {
+        const scoreA = (a.stars || 0) + (favoritosPrincipal.includes(a.id) ? 0.5 : 0);
+        const scoreB = (b.stars || 0) + (favoritosPrincipal.includes(b.id) ? 0.5 : 0);
+        return scoreB - scoreA;
+    });
+    const goty = ordenadosNota[0] || null;
+
+    // Contar días planificados en el calendario para ese año
+    const diasAnio = Object.keys(diasPlanificados).filter(k => k.startsWith(`${anio}-`)).length;
+
+    // Perfil gamer dinámico según volumen completado
+    let perfil = "🎮 Jugador Casual";
+    if (completadosAnio.length >= 20) perfil = "👑 Leyenda del Mando";
+    else if (completadosAnio.length >= 10) perfil = "🔥 Devorador de Historias";
+    else if (completadosAnio.length >= 5) perfil = "🏆 Cazador de Trofeos";
+
+    // Generar selector de años disponibles
+    const aniosDisponibles = [...new Set([2026, anioActual, ...juegosPrincipal.map(g => g.anioCompletado).filter(Boolean)])].sort((a,b) => b - a);
+    const opcionesAnio = aniosDisponibles.map(a => `<option value="${a}" ${a === anio ? 'selected' : ''}>Año ${a}</option>`).join('');
+
+    container.innerHTML = `
+        <div class="wrapup-header">
+            <span style="color:#aaa; font-weight:600;">Selecciona temporada:</span>
+            <select class="wrapup-year-select" onchange="renderResumen(this.value)">
+                ${opcionesAnio}
+            </select>
+        </div>
+
+        <div class="wrapup-card">
+            <span class="wrapup-badge">${perfil}</span>
+            <h2 class="wrapup-title">Tu Resumen Gamer ${anio}</h2>
+
+            <div class="wrapup-grid">
+                <div class="wrapup-stat-box">
+                    <span class="wrapup-big-num">${completadosAnio.length}</span>
+                    <span class="wrapup-label">🏆 Juegos Completados</span>
+                </div>
+                <div class="wrapup-stat-box">
+                    <span class="wrapup-big-num" style="font-size: 26px; padding: 8px 0; color: #00ffcc;">${platTop}</span>
+                    <span class="wrapup-label">🕹️ Plataforma Principal (${platMax})</span>
+                </div>
+                <div class="wrapup-stat-box">
+                    <span class="wrapup-big-num" style="color: #ffcc00;">${diasAnio}</span>
+                    <span class="wrapup-label">📅 Días Planificados</span>
+                </div>
+            </div>
+
+            ${goty ? `
+            <div class="wrapup-goty-section">
+                <img src="${goty.image}" class="wrapup-goty-img" onerror="this.src='${IMAGEN_POR_DEFECTO}'">
+                <div class="wrapup-goty-info">
+                    <h4>⭐ Tu Juego del Año (GOTY ${anio})</h4>
+                    <h3>${goty.title}</h3>
+                    <div style="color:#ffcc00; font-size:16px;">
+                        ${'★'.repeat(goty.stars || 0)}${'☆'.repeat(5 - (goty.stars || 0))}
+                        ${favoritosPrincipal.includes(goty.id) ? ' <span style="color:#ff3366; margin-left:8px;">❤ Favorito</span>' : ''}
+                    </div>
+                </div>
+            </div>
+            ` : `<p style="text-align:center; color:#777; margin:20px 0;">Aún no tienes juegos completados registrados en ${anio}.</p>`}
+
+            ${completadosAnio.length > 0 ? `
+            <div class="wrapup-games-list">
+                ${completadosAnio.map(g => `<span class="wrapup-pill">✅ ${g.title}</span>`).join('')}
+            </div>
+            ` : ''}
+        </div>
+    `;
 };
 
 // Inicialización automática
