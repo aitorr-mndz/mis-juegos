@@ -73,7 +73,7 @@ const catalogoOtros = [
     { id: 105, title: "The Crew Motorfest", image: "ImgGameOther/the-crew-motorfest.jpg", plataforma: ["Epic Games"] },
     { id: 106, title: "Rocket League", image: "ImgGameOther/rocket_league.jpg", plataforma: ["Epic Games"] },
     { id: 107, title: "FIFA 12", image: "ImgGameOther/fifa12.jpg", plataforma: ["PlayStation 2"] },
-    { id: 108, title: "CARS 2", image: "ImgGameOther/cars2.jpg", plataforma: ["PlayStation 3"] },
+     { id: 108, title: "CARS 2", image: "ImgGameOther/cars2.jpg", plataforma: ["PlayStation 3"] },
     { id: 109, title: "WRC 7", image: "ImgGameOther/wrc7.jpg", plataforma: ["Steam"] },
     { id: 110, title: "Palworld", image: "ImgGameOther/palworld.jpg", plataforma: ["Steam"] },
     { id: 111, title: "FC 24", image: "ImgGameOther/fc24.jpg", plataforma: ["Steam"] },
@@ -124,15 +124,21 @@ const catalogoOtros = [
     { id: 156, title: "Destiny 2", image: "ImgGameOther/destiny2.jpg", plataforma: ["Epic Games"] },
     { id: 157, title: "DIABOTICAL", image: "ImgGameOther/diabotical.jpg", plataforma: ["Epic Games"] }
 ];
-
 const misDispositivos = [
     {
         id: 201,
         title: "Mi PC Gamer",
         categoria: "PC Master Race",
         image: "ImgSetup/pc_gaming.jpg",
-        // 🟢 CORRECCIÓN: Comillas dobles corregidas en los monitores (27\" y 27\") para que no rompan el script
-        componentes: ["⚡ Gráfica: NVIDIA RTX 3060 12GB", "⚙️ Procesador: AMD Ryzen 5 3600", "⚙️ Placa Base: Gigabyte B550 AORUS", "💾 RAM: Corsair DDR4 16GB", "🚀 Almacenamiento: SSD NVMe 2TB", "🖥️ Monitor: MSI G2722\" 144Hz", "🖥️ Monitor 2: ACER VG270\" 60Hz"]
+        componentes: [
+            "⚡ Gráfica: NVIDIA RTX 3060 12GB",
+            "⚙️ Procesador: AMD Ryzen 5 3600",
+            "⚙️ Placa Base: Gigabyte B550 AORUS",
+            "💾 RAM: Corsair DDR4 16GB",
+            "🚀 Almacenamiento: SSD NVMe 2TB",
+            '🖥️ Monitor: MSI G2722" 144Hz',
+            '🖥️ Monitor 2: ACER VG270" 60Hz'
+        ]
     },
     {
         id: 202,
@@ -178,6 +184,7 @@ const misMapas = [
     { id: 311, title: "Islas Palápagos - Palworld", image: "ImgMaps/palworld_map.jpg", juego: "Palworld" },
     { id: 312, title: "Leonida - GTA VI", image: "ImgMaps/gta6_map.jpg", juego: "Grand Theft Auto VI" }
 ];
+
 // =========================================================================
 // 2. CONFIGURACIÓN DEL SISTEMA (SINCRONIZADO CON nube.js)
 // =========================================================================
@@ -193,16 +200,6 @@ let diasPlanificados = {};
 let fechaCalendarioActual = new Date();
 const gamesGrid = document.getElementById('games-grid');
 const IMAGEN_POR_DEFECTO = "defecto.jpg";
-
-async function sincronizarNube() {
-    const paquete = {
-        juegosPrincipal: juegosPrincipal,
-        favoritos: favoritosPrincipal,
-        calendario: diasPlanificados
-    };
-    localStorage.setItem('cache_rapida_app', JSON.stringify(paquete));
-    await Nube.guardarDatos(paquete);
-}
 
 async function sincronizarNube() {
     const paquete = {
@@ -232,8 +229,8 @@ async function arrancarApp() {
                 juegosPrincipal = fusionarNuevosJuegos(datosNube.juegosPrincipal, catalogoInicial);
             }
             if (datosNube.favoritos) {
-                favoritosPrincipal = Array.isArray(datosNube.favoritos) 
-                    ? datosNube.favoritos 
+                favoritosPrincipal = Array.isArray(datosNube.favoritos)
+                    ? datosNube.favoritos
                     : Object.values(datosNube.favoritos);
             }
             if (datosNube.calendario) {
@@ -244,6 +241,7 @@ async function arrancarApp() {
             }));
 
             if (coleccionActiva === 'calendario') renderCalendar();
+            else if (coleccionActiva === 'resumen') renderResumen();
             else renderCards();
         } else {
             const viejosJuegos = JSON.parse(localStorage.getItem('mi_coleccion'));
@@ -268,13 +266,12 @@ function fusionarNuevosJuegos(guardados, base) {
 }
 
 // =========================================================================
-// 3. RENDERIZADO FLUIDO
+// 3. RENDERIZADO DE TARJETAS
 // =========================================================================
 function renderCards() {
     if (!gamesGrid) return;
     gamesGrid.innerHTML = '';
 
-    // El buscador ahora lee dinámicamente de juegosPrincipal o juegosOtros dependiendo de la pestaña activa
     let listaActual = coleccionActiva === 'principal' ? juegosPrincipal : juegosOtros;
 
     const filteredGames = listaActual.filter(game => {
@@ -285,7 +282,6 @@ function renderCards() {
     });
 
     if (filteredGames.length === 0) {
-        // 🟢 RESTAURADO: Comillas invertidas para el mensaje de alerta
         gamesGrid.innerHTML = `<p style="color: #666; text-align: center; width: 100%; grid-column: 1/-1; margin: 40px 0;">No se encontraron videojuegos.</p>`;
         return;
     }
@@ -293,11 +289,10 @@ function renderCards() {
     filteredGames.forEach(game => {
         const card = document.createElement('div');
         card.className = 'game-card';
-        
+
         let htmlLogos = '';
         if (game.plataforma) {
             game.plataforma.forEach(plat => {
-                // 🟢 RESTAURADO: Comillas invertidas aplicadas a las imágenes de los logos de las plataformas
                 if (plat === "Steam") htmlLogos += `<img src="Logos/steam_logo.png" class="platform-icon" title="Steam">`;
                 else if (plat === "PlayStation 5" || plat === "PS5") htmlLogos += `<img src="Logos/ps5_logo.png" class="platform-icon" title="PS5">`;
                 else if (plat === "Nintendo Switch 2") htmlLogos += `<img src="Logos/switch_logo.png" class="platform-icon" title="Switch 2">`;
@@ -311,7 +306,6 @@ function renderCards() {
         let htmlEstrellas = '';
         if (coleccionActiva === 'principal' && game.status === 'completado') {
             const score = game.stars || 0;
-            // 🟢 RESTAURADO: Comillas invertidas en el contenedor de estrellas y sus elementos dinámicos
             htmlEstrellas = `<div class="stars-rating">`;
             for (let i = 1; i <= 5; i++) {
                 htmlEstrellas += `<span class="star ${i <= score ? 'active' : ''}" onclick="rateGame(${game.id}, ${i})">★</span>`;
@@ -319,34 +313,30 @@ function renderCards() {
             htmlEstrellas += `</div>`;
         }
 
-        // 🟢 RESTAURADO: Comillas invertidas para el botón de favoritos y el selector de estados
         let htmlFavorito = coleccionActiva === 'principal' ? `<span class="fav-btn ${favoritosPrincipal.includes(game.id) ? 'active' : ''}" onclick="toggleFavorite(event, ${game.id})">♥</span>` : '';
         let htmlMenu = coleccionActiva === 'principal' ? `<select class="card-select status-${game.status}" onchange="changeStatus(${game.id}, this.value)"><option value="pendiente" ${game.status === 'pendiente' ? 'selected' : ''}>⏳ Por jugar</option><option value="jugando" ${game.status === 'jugando' ? 'selected' : ''}>🕹️ Jugando</option><option value="completado" ${game.status === 'completado' ? 'selected' : ''}>🏆 Completado</option><option value="noadquirido" ${game.status === 'noadquirido' ? 'selected' : ''}>🛑 No Adquirido</option></select>` : '';
-        
-        // 🟢 RESTAURADO: Comillas invertidas para inyectar la estructura interna de la tarjeta de juego
+
         card.innerHTML = `${htmlFavorito}<div class="card-front"><img src="${game.image}" class="card-banner" onerror="this.src='${IMAGEN_POR_DEFECTO}'"></div><div class="card-back"><h3 class="card-title">${game.title}</h3><div class="platform-container">${htmlLogos}</div>${htmlEstrellas}${htmlMenu}</div>`;
         gamesGrid.appendChild(card);
     });
 
     actualizarEstadisticas();
 }
+
 // =========================================================================
-// 2. NAVEGACIÓN Y MENÚS PRINCIPALES (CORREGIDO PARA OCULTAR FILTROS)
-// =========================================================================
-// =========================================================================
-// 2. NAVEGACIÓN Y MENÚS PRINCIPALES (UNIFICADO CON RESUMEN ANUAL)
+// 4. NAVEGACIÓN Y MENÚS PRINCIPALES
 // =========================================================================
 window.changeCollection = function(tipo, elemento) {
     coleccionActiva = tipo;
     currentFilter = 'todos';
-    
+
     const pcButtons = document.getElementById('sub-filters');
     if (pcButtons) {
         pcButtons.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
         const todosBtn = pcButtons.querySelector('.filter-btn[onclick*="todos"]');
         if (todosBtn) todosBtn.classList.add('active');
     }
-    
+
     document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
     if (elemento) {
         elemento.classList.add('active');
@@ -363,20 +353,18 @@ window.changeCollection = function(tipo, elemento) {
     const mapasContainer = document.getElementById('mapas-container');
     const resumenContainer = document.getElementById('resumen-container');
     const filtrosBotones = document.getElementById('sub-filters') || document.querySelector('.pc-status-filters');
-    
+
     const searchInput = document.getElementById('game-search');
     if (searchInput) searchInput.value = '';
     searchText = '';
 
-    // 1. Oculta todas las vistas una sola vez al principio
     [gamesGridObj, calendarContainer, setupContainer, mapasContainer, resumenContainer].forEach(el => {
         if (el) el.style.display = 'none';
     });
-    
-    // 2. Enciende únicamente la pestaña seleccionada
+
     if (tipo === 'principal' || tipo === 'otros') {
         if (gamesGridObj) gamesGridObj.style.display = 'grid';
-        
+
         if (tipo === 'principal') {
             if (topFilters) {
                 topFilters.style.display = 'block';
@@ -403,17 +391,11 @@ window.changeCollection = function(tipo, elemento) {
     }
 };
 
-// Y dentro del bloque final else { ... }:
-if (tipo === 'resumen' && resumenContainer) { resumenContainer.style.display = 'block'; renderResumen(); }
-
-};
-// 🟢 FUNCIÓN CONECTADA AL ONINPUT DEL HTML: Ejecuta la búsqueda instantánea por palabras
 window.handleSearch = function(text) {
     searchText = text;
     renderCards();
 };
 
-// Enlaza los botones de PC y selectores al mismo filtrado de estados
 window.filterStatus = function(status, btnElement) {
     currentFilter = status;
     const container = document.getElementById('sub-filters');
@@ -426,7 +408,6 @@ window.filterStatus = function(status, btnElement) {
     renderCards();
 };
 
-// Mantener compatibilidad hacia atrás con el nombre viejo de la función si hiciera falta
 window.filterGames = window.filterStatus;
 
 window.filterGamesFromSelect = function(filterType) {
@@ -464,16 +445,14 @@ window.changeStatus = function(id, newStatus) {
 };
 
 // =========================================================================
-// 5. SISTEMA DE CALIFICACIÓN POR ESTRELLAS
+// 5. SISTEMA DE CALIFICACIÓN POR ESTRELLAS Y FAVORITOS
 // =========================================================================
 window.rateGame = function(id, stars) {
     juegosPrincipal = juegosPrincipal.map(g => g.id === id ? { ...g, stars: Math.trunc(stars) } : g);
     renderCards();
     sincronizarNube();
 };
-// =========================================================================
-// 6. SISTEMA DE FAVORITOS
-// =========================================================================
+
 window.toggleFavorite = function(event, id) {
     event.stopPropagation();
     const index = favoritosPrincipal.indexOf(id);
@@ -490,12 +469,12 @@ function actualizarEstadisticas() {
     const c = juegosPrincipal.filter(g => g.status === 'completado').length;
     const totalAdq = p + j + c;
     const porObjetivo = totalAdq > 0 ? Math.round((c / totalAdq) * 100) : 0;
-    
-    if(document.getElementById('count-todos')) document.getElementById('count-todos').innerText = total;
-    if(document.getElementById('count-pendiente')) document.getElementById('count-pendiente').innerText = p;
-    if(document.getElementById('count-jugando')) document.getElementById('count-jugando').innerText = j;
-    if(document.getElementById('count-completado')) document.getElementById('count-completado').innerText = c;
-    
+
+    if (document.getElementById('count-todos')) document.getElementById('count-todos').innerText = total;
+    if (document.getElementById('count-pendiente')) document.getElementById('count-pendiente').innerText = p;
+    if (document.getElementById('count-jugando')) document.getElementById('count-jugando').innerText = j;
+    if (document.getElementById('count-completado')) document.getElementById('count-completado').innerText = c;
+
     const percentEl = document.getElementById('progress-percent');
     const bar = document.getElementById('progress-bar-fill');
     if (percentEl && bar) {
@@ -520,27 +499,27 @@ function actualizarEstadisticas() {
 }
 
 // =========================================================================
-// 7. GESTIÓN DEL CALENDARIO
+// 6. GESTIÓN DEL CALENDARIO
 // =========================================================================
 function renderCalendar() {
     const grid = document.getElementById('calendar-days-grid');
     const title = document.getElementById('calendar-month-title');
     if (!grid || !title) return;
     grid.innerHTML = '';
-    
+
     if (!window.fechaCalendarioActual) {
         window.fechaCalendarioActual = new Date();
     }
     const y = window.fechaCalendarioActual.getFullYear();
     const m = window.fechaCalendarioActual.getMonth();
     const months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
-    
+
     title.innerHTML = `<div style="display: flex; align-items: center; justify-content: center; gap: 20px; margin: 20px 0; width: 100%;">
         <button onclick="cambiarMesCalendario(-1)" style="background: #1c1c1e; border: 1px solid #2d2d30; color: #00ff99; font-size: 18px; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: bold;">◀</button>
         <span style="font-weight: bold; font-size: 22px; min-width: 220px; display: inline-block; text-align: center; color: #fff;">📅 ${months[m]} ${y}</span>
         <button onclick="cambiarMesCalendario(1)" style="background: #1c1c1e; border: 1px solid #2d2d30; color: #00ff99; font-size: 18px; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: bold;">▶</button>
     </div>`;
-    
+
     let startDay = new Date(y, m, 1).getDay();
     let margin = startDay === 0 ? 6 : startDay - 1;
     for (let i = 0; i < margin; i++) {
@@ -548,23 +527,23 @@ function renderCalendar() {
         cell.className = 'calendar-day empty-day';
         grid.appendChild(cell);
     }
-    
+
     const days = new Date(y, m + 1, 0).getDate();
     let opts = `<option value="">Ocupado 🛑</option>`;
-    [...juegosPrincipal].sort((a,b) => a.title.localeCompare(b.title)).forEach(g => {
+    [...juegosPrincipal].sort((a, b) => a.title.localeCompare(b.title)).forEach(g => {
         opts += `<option value="${g.title}">${g.title}</option>`;
     });
 
     const nombresDias = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-    
+
     for (let d = 1; d <= days; d++) {
         const cell = document.createElement('div');
         const key = `${y}-${m}-${d}`;
         const gameSet = diasPlanificados[key] || "";
         const diaSemana = nombresDias[new Date(y, m, d).getDay()];
-        
+
         cell.className = gameSet !== "" ? 'calendar-day free-to-play' : 'calendar-day';
-        
+
         cell.innerHTML = `
             <div class="cal-day-header">
                 <span class="cal-day-num">${d}</span>
@@ -593,7 +572,7 @@ window.planificarJuego = function(key, val) {
 };
 
 // =========================================================================
-// 8. RENDERS ADAPTATIVOS PARA MI SETUP Y MAPAS
+// 7. RENDERS ADAPTATIVOS PARA MI SETUP Y MAPAS
 // =========================================================================
 function renderSetup() {
     const grid = document.getElementById('setup-grid');
@@ -603,7 +582,6 @@ function renderSetup() {
     misDispositivos.forEach(d => {
         const card = document.createElement('div');
         card.className = 'game-card';
-        // 🟢 RESTAURADO: Comillas invertidas en el mapeo de la lista de componentes del Setup
         let comps = d.componentes.map(c => `<li style="font-size:11px;color:#ccc;text-align:left;">${c}</li>`).join('');
         card.innerHTML = `<div class="card-front"><img src="${d.image}" class="card-banner"></div><div class="card-back"><h3 class="card-title">${d.title}</h3><ul style="padding-left:15px;margin:5px 0;">${comps}</ul></div>`;
         grid.appendChild(card);
@@ -611,16 +589,16 @@ function renderSetup() {
 }
 
 function renderMapas() {
-    const grid = document.getElementById('mapas-grid'); 
-    if (!grid) return; 
+    const grid = document.getElementById('mapas-grid');
+    if (!grid) return;
     grid.innerHTML = '';
-    grid.className = 'games-grid'; // Asegura la alineación por columnas
-    
+    grid.className = 'games-grid';
+
     misMapas.forEach(m => {
-        const card = document.createElement('div'); 
-        card.className = 'game-card'; 
-        card.style.cursor = 'pointer'; 
-        
+        const card = document.createElement('div');
+        card.className = 'game-card';
+        card.style.cursor = 'pointer';
+
         card.innerHTML = `
             <div class="card-front">
                 <img src="${m.image}" class="card-banner">
@@ -630,18 +608,13 @@ function renderMapas() {
                 <span style="font-size:10px;color:#666;text-align:center;margin-top:5px;display:block;">🗺️ Ver mapa en grande</span>
             </div>
         `;
-        
-        // 🟢 NUEVO COMPORTAMIENTO: Crear el Modal a pantalla completa al hacer clic
+
         card.onclick = () => {
             const modal = document.createElement('div');
             modal.className = 'map-modal';
             modal.innerHTML = `<img src="${m.image}" alt="${m.title}">`;
-            
-            // Añadir al cuerpo de la web e iniciar animación
             document.body.appendChild(modal);
             setTimeout(() => modal.classList.add('active'), 10);
-            
-            // Eliminar el modal por completo al hacer clic para cerrar
             modal.onclick = () => {
                 modal.classList.remove('active');
                 setTimeout(() => modal.remove(), 300);
@@ -652,19 +625,8 @@ function renderMapas() {
     });
 }
 
-function abrirMapa(img) {
-    const m = document.getElementById('mapa-modal');
-    const i = document.getElementById('mapa-gigante');
-    if(m && i){ i.src = img; m.style.display = 'flex'; }
-}
-
-window.cerrarMapa = function() {
-    const m = document.getElementById('mapa-modal');
-    if(m) m.style.display = 'none';
-};
-
 // =========================================================================
-// 9. RESUMEN ANUAL (ESTILO WRAP-UP / WRAPPED)
+// 8. RESUMEN ANUAL (ESTILO WRAP-UP / WRAPPED)
 // =========================================================================
 window.renderResumen = function(anioSeleccionado) {
     const container = document.getElementById('resumen-container');
@@ -673,12 +635,10 @@ window.renderResumen = function(anioSeleccionado) {
     const anioActual = new Date().getFullYear();
     const anio = anioSeleccionado ? parseInt(anioSeleccionado) : anioActual;
 
-    // Filtrar juegos completados en el año elegido (los antiguos sin fecha se asignan a 2026)
-    const completadosAnio = juegosPrincipal.filter(g => 
+    const completadosAnio = juegosPrincipal.filter(g =>
         g.status === 'completado' && (g.anioCompletado || 2026) === anio
     );
 
-    // Calcular plataforma más jugada
     const conteoPlat = {};
     completadosAnio.forEach(g => {
         if (g.plataforma) {
@@ -691,7 +651,6 @@ window.renderResumen = function(anioSeleccionado) {
         if (count > platMax) { platMax = count; platTop = plat; }
     }
 
-    // Calcular GOTY del año (mayor puntuación + favorito)
     const ordenadosNota = [...completadosAnio].sort((a, b) => {
         const scoreA = (a.stars || 0) + (favoritosPrincipal.includes(a.id) ? 0.5 : 0);
         const scoreB = (b.stars || 0) + (favoritosPrincipal.includes(b.id) ? 0.5 : 0);
@@ -699,17 +658,14 @@ window.renderResumen = function(anioSeleccionado) {
     });
     const goty = ordenadosNota[0] || null;
 
-    // Contar días planificados en el calendario para ese año
     const diasAnio = Object.keys(diasPlanificados).filter(k => k.startsWith(`${anio}-`)).length;
 
-    // Perfil gamer dinámico según volumen completado
     let perfil = "🎮 Jugador Casual";
     if (completadosAnio.length >= 20) perfil = "👑 Leyenda del Mando";
     else if (completadosAnio.length >= 10) perfil = "🔥 Devorador de Historias";
     else if (completadosAnio.length >= 5) perfil = "🏆 Cazador de Trofeos";
 
-    // Generar selector de años disponibles
-    const aniosDisponibles = [...new Set([2026, anioActual, ...juegosPrincipal.map(g => g.anioCompletado).filter(Boolean)])].sort((a,b) => b - a);
+    const aniosDisponibles = [...new Set([2026, anioActual, ...juegosPrincipal.map(g => g.anioCompletado).filter(Boolean)])].sort((a, b) => b - a);
     const opcionesAnio = aniosDisponibles.map(a => `<option value="${a}" ${a === anio ? 'selected' : ''}>Año ${a}</option>`).join('');
 
     container.innerHTML = `
@@ -762,5 +718,8 @@ window.renderResumen = function(anioSeleccionado) {
     `;
 };
 
-// Inicialización automática
+// =========================================================================
+// 9. INICIALIZACIÓN AUTOMÁTICA
+// =========================================================================
 arrancarApp();
+
