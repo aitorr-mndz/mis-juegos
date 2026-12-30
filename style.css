@@ -829,43 +829,45 @@ body {
 /* =========================================================================
    VISTA AMPLIADA PARA LOS MAPAS (MODAL POP-UP)
    ========================================================================= */
-.map-modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.9); /* Fondo negro translúcido */
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 2000; /* Por encima de la navegación móvil */
-    cursor: zoom-out;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-}
+   .map-modal {
+       position: fixed;
+       top: 0;
+       left: 0;
+       width: 100%;
+       height: 100%;
+       background-color: rgba(0, 0, 0, 0.9); /* Fondo negro translúcido */
+       display: flex;
+       justify-content: center;
+       align-items: center;
+       z-index: 2000; /* Por encima de la navegación móvil */
+       cursor: zoom-out;
+       opacity: 0;
+       transition: opacity 0.3s ease;
+   }
 
-.map-modal.active {
-    opacity: 1;
-}
+   .map-modal.active {
+       opacity: 1;
+   }
 
-.map-modal img {
-    max-width: 90%;
-    max-height: 90%;
-    border-radius: 8px;
-    box-shadow: 0 0 30px rgba(0, 255, 153, 0.2); /* Brillo neón sutil */
-    transform: scale(0.95);
-    transition: transform 0.3s ease;
-}
+   .map-modal img {
+       max-width: 90%;
+       max-height: 90%;
+       border-radius: 8px;
+       box-shadow: 0 0 30px rgba(0, 255, 153, 0.2); /* Brillo neón sutil */
+       transform: scale(0.95);
+       transition: transform 0.3s ease;
+   }   
 
-.map-modal.active img {
-    transform: scale(1);
-}
+   .map-modal.active img {
+       transform: scale(1);
+   }
 
 /* =========================================================================
    OCULTADO DINÁMICO DE BOTONES DE FILTRO EN OTROS JUEGOS
    ========================================================================= */
-.top-filters-container.ocultar-filtros #sub-filters {
-    display: none !important;
-}
+   .top-filters-container.ocultar-filtros #sub-filters,
+   .top-filters-container.ocultar-filtros .pc-status-filters {
+       display: none !important;
+   }
+
 }
