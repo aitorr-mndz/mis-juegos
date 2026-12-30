@@ -320,9 +320,6 @@ function renderCards() {
     actualizarEstadisticas();
 }
 // =========================================================================
-// 4. CONTROLADORES DE FILTROS Y ESTADOS UNIFICADOS
-// =========================================================================
-// =========================================================================
 // 2. NAVEGACIÓN Y MENÚS PRINCIPALES (CORREGIDO PARA OCULTAR FILTROS)
 // =========================================================================
 window.changeCollection = function(tipo, elemento) {
@@ -359,20 +356,25 @@ window.changeCollection = function(tipo, elemento) {
         if (el) el.style.display = 'none';
     });
     
-    if (tipo === 'principal' || tipo === 'otros') {
-        if (gamesGridObj) gamesGridObj.style.display = 'grid';
-        
-        if (tipo === 'principal') {
+    if (tipo === 'principal') {
             if (topFilters) {
                 topFilters.style.display = 'block';
                 topFilters.classList.remove('ocultar-filtros');
             }
+            // Muestra los botones de filtro
+            const filtrosBotones = document.getElementById('sub-filters') || document.querySelector('.pc-status-filters');
+            if (filtrosBotones) filtrosBotones.style.setProperty('display', '', 'important');
+            
             if (statsPanel) statsPanel.style.display = 'flex';
         } else {
             if (topFilters) {
                 topFilters.style.display = 'block';
                 topFilters.classList.add('ocultar-filtros');
             }
+            // Fuerza el ocultado en PC y móvil en Otros Juegos
+            const filtrosBotones = document.getElementById('sub-filters') || document.querySelector('.pc-status-filters');
+            if (filtrosBotones) filtrosBotones.style.setProperty('display', 'none', 'important');
+            
             if (statsPanel) statsPanel.style.display = 'none';
         }
         renderCards();
