@@ -507,10 +507,29 @@ function renderCalendar() {
     
     let startDay = new Date(y, m, 1).getDay();
     let margin = startDay === 0 ? 6 : startDay - 1;
-    for (let i = 0; i < margin; i++) {
+       const nombresDias = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
+    for (let d = 1; d <= days; d++) {
         const cell = document.createElement('div');
-        cell.className = 'calendar-day empty-day';
+        const key = `${y}-${m}-${d}`;
+        const gameSet = diasPlanificados[key] || "";
+        const diaSemana = nombresDias[new Date(y, m, d).getDay()];
+        
+        cell.className = gameSet !== "" ? 'calendar-day free-to-play' : 'calendar-day';
+        
+        cell.innerHTML = `
+            <div class="cal-day-header">
+                <span class="cal-day-num">${d}</span>
+                <span class="cal-day-name">${diaSemana}</span>
+            </div>
+            ${gameSet !== "" ? `<div class="cal-game-assigned">🕹️ ${gameSet}</div>` : ''}
+            <select class="calendar-select-game" onchange="planificarJuego('${key}', this.value)">
+                ${opts.replace(`value="${gameSet}"`, `value="${gameSet}" selected`)}
+            </select>
+        `;
         grid.appendChild(cell);
+    }
+
     }
     
     const days = new Date(y, m + 1, 0).getDate();
